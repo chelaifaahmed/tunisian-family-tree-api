@@ -14,9 +14,10 @@ export default function PersonDetail({ user }) {
   useEffect(() => {
     api(`/api/v1/people/${id}`).then(p => {
       setPerson(p);
-      setForm({ 
-        first_name: p.first_name, 
-        last_name_raw: p.last_name_raw || '', 
+      setForm({
+        first_name: p.first_name,
+        last_name_raw: p.last_name_raw || '',
+        current_city: p.current_city || '',
         notes: p.notes || '',
         birth_date: p.birth_date || '',
         death_date: p.death_date || ''
@@ -30,7 +31,18 @@ export default function PersonDetail({ user }) {
     setError('');
     try {
       const method = usePut ? 'PUT' : 'PATCH';
-      await api(`/api/v1/people/${id}`, { method, body: JSON.stringify(form) });
+
+      // Convert empty strings to null for optional fields
+      const sanitizedForm = {
+        ...form,
+        last_name_raw: form.last_name_raw || null,
+        current_city: form.current_city || null,
+        birth_date: form.birth_date || null,
+        death_date: form.death_date || null,
+        notes: form.notes || null
+      };
+
+      await api(`/api/v1/people/${id}`, { method, body: JSON.stringify(sanitizedForm) });
       navigate('/');
     } catch (err) {
       setError(err.message);
@@ -53,7 +65,7 @@ export default function PersonDetail({ user }) {
     return (
       <div>
         <div className="page-header">
-          <Link to="/" className="btn btn-secondary btn-sm" style={{marginBottom: '1rem'}}>← Back</Link>
+          <Link to="/" className="btn btn-secondary btn-sm" style={{ marginBottom: '1rem' }}>← Back</Link>
           <h1 className="page-title">Person Not Found</h1>
         </div>
         <div className="alert alert-error">{error}</div>
@@ -74,18 +86,18 @@ export default function PersonDetail({ user }) {
   return (
     <div>
       <div className="page-header">
-        <Link to="/" className="btn btn-secondary btn-sm" style={{marginBottom: '1rem'}}>← Back to Dashboard</Link>
+        <Link to="/" className="btn btn-secondary btn-sm" style={{ marginBottom: '1rem' }}>← Back to Dashboard</Link>
         <h1 className="page-title">{canEdit ? 'Edit' : 'View'} Person</h1>
         <p className="page-subtitle">
-          {person.first_name} {person.last_name_raw || ''} 
-          <span className={`badge ${canEdit ? 'badge-green' : 'badge-blue'}`} style={{marginLeft: '0.5rem'}}>
+          {person.first_name} {person.last_name_raw || ''}
+          <span className={`badge ${canEdit ? 'badge-green' : 'badge-blue'}`} style={{ marginLeft: '0.5rem' }}>
             {person.family_name}
           </span>
         </p>
       </div>
 
       {!canEdit && (
-        <div className="alert" style={{background: '#fef3c7', border: '1px solid #fcd34d', color: '#92400e'}}>
+        <div className="alert" style={{ background: '#fef3c7', border: '1px solid #fcd34d', color: '#92400e' }}>
           👁️ <strong>View Only</strong> — This person belongs to another family. You cannot edit their information.
         </div>
       )}
@@ -98,19 +110,19 @@ export default function PersonDetail({ user }) {
             <div className="form-row">
               <div className="form-group">
                 <label className="form-label">First Name *</label>
-                <input 
+                <input
                   className="form-input"
-                  value={form.first_name} 
-                  onChange={e => setForm({...form, first_name: e.target.value})} 
+                  value={form.first_name}
+                  onChange={e => setForm({ ...form, first_name: e.target.value })}
                   required
                 />
               </div>
               <div className="form-group">
                 <label className="form-label">Last Name</label>
-                <input 
+                <input
                   className="form-input"
-                  value={form.last_name_raw} 
-                  onChange={e => setForm({...form, last_name_raw: e.target.value})} 
+                  value={form.last_name_raw}
+                  onChange={e => setForm({ ...form, last_name_raw: e.target.value })}
                 />
               </div>
             </div>
@@ -118,57 +130,67 @@ export default function PersonDetail({ user }) {
             <div className="form-row">
               <div className="form-group">
                 <label className="form-label">Birth Date</label>
-                <input 
+                <input
                   type="date"
                   className="form-input"
-                  value={form.birth_date} 
-                  onChange={e => setForm({...form, birth_date: e.target.value})} 
+                  value={form.birth_date}
+                  onChange={e => setForm({ ...form, birth_date: e.target.value })}
                 />
               </div>
               <div className="form-group">
                 <label className="form-label">Death Date</label>
-                <input 
+                <input
                   type="date"
                   className="form-input"
-                  value={form.death_date} 
-                  onChange={e => setForm({...form, death_date: e.target.value})} 
+                  value={form.death_date}
+                  onChange={e => setForm({ ...form, death_date: e.target.value })}
                 />
               </div>
             </div>
 
             <div className="form-group">
-              <label className="form-label">Notes</label>
-              <input 
+              <label className="form-label">Current City</label>
+              <input
                 className="form-input"
-                placeholder="Any additional notes..."
-                value={form.notes} 
-                onChange={e => setForm({...form, notes: e.target.value})} 
+                placeholder="e.g., Tunis, Sfax, Sousse"
+                value={form.current_city}
+                onChange={e => setForm({ ...form, current_city: e.target.value })}
               />
             </div>
 
-            <div className="form-group" style={{marginTop: '1rem'}}>
+            <div className="form-group">
+              <label className="form-label">Notes</label>
+              <input
+                className="form-input"
+                placeholder="Any additional notes..."
+                value={form.notes}
+                onChange={e => setForm({ ...form, notes: e.target.value })}
+              />
+            </div>
+
+            <div className="form-group" style={{ marginTop: '1rem' }}>
               <label className="checkbox-label">
-                <input 
-                  type="checkbox" 
-                  checked={usePut} 
-                  onChange={e => setUsePut(e.target.checked)} 
+                <input
+                  type="checkbox"
+                  checked={usePut}
+                  onChange={e => setUsePut(e.target.checked)}
                 />
                 Full replace mode (PUT) — clears any fields not provided
               </label>
             </div>
 
-            <div style={{display: 'flex', gap: '0.75rem', marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #e2e8f0'}}>
+            <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #e2e8f0' }}>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Saving...' : (usePut ? '💾 Replace (PUT)' : '💾 Update (PATCH)')}
               </button>
               <Link to="/" className="btn btn-secondary">Cancel</Link>
-              
+
               {user?.role === 'ADMIN' && (
-                <button 
-                  type="button" 
-                  onClick={handleDelete} 
+                <button
+                  type="button"
+                  onClick={handleDelete}
                   className="btn btn-danger"
-                  style={{marginLeft: 'auto'}}
+                  style={{ marginLeft: 'auto' }}
                 >
                   🗑️ Delete Person
                 </button>
@@ -181,47 +203,47 @@ export default function PersonDetail({ user }) {
             <div className="form-row">
               <div className="form-group">
                 <label className="form-label">First Name</label>
-                <div className="form-input" style={{background: '#f1f5f9'}}>{person.first_name}</div>
+                <div className="form-input" style={{ background: '#f1f5f9' }}>{person.first_name}</div>
               </div>
               <div className="form-group">
                 <label className="form-label">Last Name</label>
-                <div className="form-input" style={{background: '#f1f5f9'}}>{person.last_name_raw || '—'}</div>
+                <div className="form-input" style={{ background: '#f1f5f9' }}>{person.last_name_raw || '—'}</div>
               </div>
             </div>
 
             <div className="form-row">
               <div className="form-group">
                 <label className="form-label">Surname (Canonical)</label>
-                <div className="form-input" style={{background: '#f1f5f9'}}>{person.surname || '—'}</div>
+                <div className="form-input" style={{ background: '#f1f5f9' }}>{person.surname || '—'}</div>
               </div>
               <div className="form-group">
                 <label className="form-label">Region</label>
-                <div className="form-input" style={{background: '#f1f5f9'}}>{person.region || '—'}</div>
+                <div className="form-input" style={{ background: '#f1f5f9' }}>{person.region || '—'}</div>
               </div>
             </div>
 
             <div className="form-row">
               <div className="form-group">
                 <label className="form-label">Birth Date</label>
-                <div className="form-input" style={{background: '#f1f5f9'}}>{person.birth_date || '—'}</div>
+                <div className="form-input" style={{ background: '#f1f5f9' }}>{person.birth_date || '—'}</div>
               </div>
               <div className="form-group">
                 <label className="form-label">Death Date</label>
-                <div className="form-input" style={{background: '#f1f5f9'}}>{person.death_date || '—'}</div>
+                <div className="form-input" style={{ background: '#f1f5f9' }}>{person.death_date || '—'}</div>
               </div>
             </div>
 
             <div className="form-group">
               <label className="form-label">Expertise</label>
-              <div className="form-input" style={{background: '#f1f5f9'}}>{person.expertise || '—'}</div>
+              <div className="form-input" style={{ background: '#f1f5f9' }}>{person.expertise || '—'}</div>
             </div>
 
             <div className="form-group">
               <label className="form-label">Notes</label>
-              <div className="form-input" style={{background: '#f1f5f9', minHeight: '60px'}}>{person.notes || '—'}</div>
+              <div className="form-input" style={{ background: '#f1f5f9', minHeight: '60px' }}>{person.notes || '—'}</div>
             </div>
 
-            <div style={{marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #e2e8f0'}}>
+            <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #e2e8f0' }}>
               <Link to="/" className="btn btn-secondary">← Back to Dashboard</Link>
             </div>
           </div>
@@ -229,10 +251,10 @@ export default function PersonDetail({ user }) {
       </div>
 
       {canEdit && (
-        <div className="card" style={{marginTop: '1.5rem'}}>
-          <h3 className="card-title" style={{fontSize: '1rem'}}>ℹ️ Update Modes</h3>
-          <p style={{color: '#64748b', fontSize: '0.9rem', margin: 0}}>
-            <strong>PATCH</strong>: Only updates the fields you change. Other fields stay the same.<br/>
+        <div className="card" style={{ marginTop: '1.5rem' }}>
+          <h3 className="card-title" style={{ fontSize: '1rem' }}>ℹ️ Update Modes</h3>
+          <p style={{ color: '#64748b', fontSize: '0.9rem', margin: 0 }}>
+            <strong>PATCH</strong>: Only updates the fields you change. Other fields stay the same.<br />
             <strong>PUT</strong>: Replaces the entire record. Any empty fields will be cleared.
           </p>
         </div>

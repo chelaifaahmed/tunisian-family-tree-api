@@ -4,6 +4,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE TABLE families (
   id uuid PRIMARY KEY,
   name text NOT NULL UNIQUE,
+  origin text,
   created_at timestamptz DEFAULT now()
 );
 
@@ -54,7 +55,7 @@ CREATE TABLE people (
   created_at timestamptz DEFAULT now()
 );
 
-CREATE TYPE edge_type AS ENUM ('PARENT_OF','SPOUSE_OF');
+CREATE TYPE edge_type AS ENUM ('PARENT_OF','SPOUSE_OF','SIBLING_OF');
 
 CREATE TABLE family_tree_edges (
   id uuid PRIMARY KEY,

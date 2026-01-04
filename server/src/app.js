@@ -1,5 +1,8 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
+const swaggerUi = require('swagger-ui-express');
+const YAML = require('yamljs');
 const authRoutes = require('./routes/auth.routes');
 const familiesRoutes = require('./routes/families.routes');
 const surnamesRoutes = require('./routes/surnames.routes');
@@ -11,6 +14,10 @@ const treeRoutes = require('./routes/tree.routes');
 const app = express();
 app.use(express.json());
 app.use(cors({ origin: [process.env.CORS_ORIGIN || 'http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175'] }));
+
+// Load and serve Swagger documentation
+const swaggerDocument = YAML.load(path.join(__dirname, '../openapi.yaml'));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/families', familiesRoutes);
@@ -26,3 +33,7 @@ app.use((err, req, res, next) => {
 });
 
 module.exports = app;
+ 
+ 
+ 
+ 

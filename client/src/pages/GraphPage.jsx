@@ -12,7 +12,7 @@ export default function GraphPage() {
   const navigate = useNavigate();
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
-  
+
   const [families, setFamilies] = useState([]);
   const [cities, setCities] = useState([]);
   const [selectedFamily, setSelectedFamily] = useState('');
@@ -20,7 +20,7 @@ export default function GraphPage() {
   const [loading, setLoading] = useState(true);
   const [selectedNode, setSelectedNode] = useState(null);
   const [stats, setStats] = useState({ nodes: 0, edges: 0 });
-  
+
   const dataRef = useRef({ nodes: [], edges: [], rawNodes: [], rawEdges: [] });
   const viewRef = useRef({ x: 0, y: 0, scale: 1 });
   const mouseRef = useRef({ x: 0, y: 0, hovered: null });
@@ -36,7 +36,7 @@ export default function GraphPage() {
           api('/api/v1/people/families'),
           api('/api/v1/people/cities')
         ]);
-        
+
         dataRef.current.rawNodes = graph.nodes || [];
         dataRef.current.rawEdges = graph.edges || [];
         setFamilies(fams || []);
@@ -81,7 +81,7 @@ export default function GraphPage() {
 
       return {
         id: n.id, label: n.label || 'Unknown', familyId: n.family_id,
-        familyName: n.family_name || 'Unknown', city: n.current_city, canEdit: n.canEdit,
+        familyName: n.family_name || 'Unknown', familyOrigin: n.family_origin || 'Unknown', city: n.current_city, canEdit: n.canEdit,
         color: colorMap[n.family_id] || '#6366f1',
         x: Math.cos(famAngle) * clusterR + Math.cos(memAngle) * memR,
         y: Math.sin(famAngle) * clusterR + Math.sin(memAngle) * memR,
@@ -219,7 +219,7 @@ export default function GraphPage() {
           if (!other) continue;
           const dx = other.x - node.x, dy = other.y - node.y;
           const d = Math.sqrt(dx * dx + dy * dy) || 1;
-          const target = edge.type === 'SPOUSE_OF' ? 45 : 65;
+          const target = edge.type === 'SPOUSE_OF' ? 45 : edge.type === 'SIBLING_OF' ? 50 : 65;
           const f = (d - target) * 0.025;
           fx += (dx / d) * f; fy += (dy / d) * f;
         }
@@ -291,6 +291,10 @@ export default function GraphPage() {
           ctx.strokeStyle = dim ? 'rgba(236,72,153,0.05)' : hl ? 'rgba(236,72,153,0.9)' : 'rgba(236,72,153,0.35)';
           ctx.lineWidth = hl ? 2.5 : 1.5;
           ctx.setLineDash([5, 5]);
+        } else if (edge.type === 'SIBLING_OF') {
+          ctx.strokeStyle = dim ? 'rgba(74,222,128,0.05)' : hl ? 'rgba(74,222,128,0.9)' : 'rgba(74,222,128,0.4)';
+          ctx.lineWidth = hl ? 2.5 : 1.5;
+          ctx.setLineDash([2, 4]);
         } else {
           ctx.strokeStyle = dim ? 'rgba(148,163,184,0.04)' : hl ? 'rgba(148,163,184,0.8)' : 'rgba(148,163,184,0.2)';
           ctx.lineWidth = hl ? 2 : 1;
@@ -395,7 +399,8 @@ export default function GraphPage() {
           <button onClick={() => setSelectedNode(null)} style={{ position: 'absolute', top: 12, right: 12, background: 'transparent', border: 'none', color: '#64748b', fontSize: 20, cursor: 'pointer' }}>×</button>
           <div style={{ width: 12, height: 12, borderRadius: '50%', background: selectedNode.color, marginBottom: 8 }} />
           <h3 style={{ color: '#f1f5f9', fontSize: 18, margin: '0 0 4px' }}>{selectedNode.label}</h3>
-          <p style={{ color: '#8b5cf6', fontSize: 14, margin: '0 0 6px' }}>{selectedNode.familyName}</p>
+          <p style={{ color: '#8b5cf6', fontSize: 14, margin: '0 0 2px' }}>{selectedNode.familyName}</p>
+          <p style={{ color: '#ec4899', fontSize: 12, margin: '0 0 6px', fontWeight: 'bold' }}>Origin: {selectedNode.familyOrigin}</p>
           {selectedNode.city && <p style={{ color: '#64748b', fontSize: 13, margin: '0 0 16px' }}>📍 {selectedNode.city}</p>}
           <h4 style={{ color: '#94a3b8', fontSize: 11, textTransform: 'uppercase', margin: '0 0 10px' }}>Connections</h4>
           {dataRef.current.edges.filter(e => e.source === selectedNode.id || e.target === selectedNode.id).slice(0, 6).map((e, i) => {
@@ -406,7 +411,9 @@ export default function GraphPage() {
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderBottom: '1px solid rgba(51,65,85,0.4)' }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: other.color }} />
                 <span style={{ color: '#e2e8f0', fontSize: 13, flex: 1 }}>{other.label}</span>
-                <span style={{ color: '#64748b', fontSize: 11 }}>{e.type === 'SPOUSE_OF' ? 'Spouse' : e.source === selectedNode.id ? 'Parent' : 'Child'}</span>
+                <span style={{ color: '#64748b', fontSize: 11 }}>
+                  {e.type === 'SPOUSE_OF' ? 'Spouse' : e.type === 'SIBLING_OF' ? 'Sibling' : e.source === selectedNode.id ? 'Parent' : 'Child'}
+                </span>
               </div>
             );
           })}
@@ -429,6 +436,9 @@ export default function GraphPage() {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0', color: '#cbd5e1', fontSize: 12 }}>
           <span style={{ width: 18, height: 2, background: 'repeating-linear-gradient(90deg, rgba(236,72,153,0.6) 0px, rgba(236,72,153,0.6) 3px, transparent 3px, transparent 6px)' }} /><span>Spouse</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0', color: '#cbd5e1', fontSize: 12 }}>
+          <span style={{ width: 18, height: 2, background: 'repeating-linear-gradient(90deg, rgba(74,222,128,0.6) 0px, rgba(74,222,128,0.6) 2px, transparent 2px, transparent 4px)' }} /><span>Sibling</span>
         </div>
       </div>
     </div>

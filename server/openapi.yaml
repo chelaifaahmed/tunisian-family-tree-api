@@ -2,6 +2,7 @@ openapi: 3.0.3
 info:
   title: Tunisian Family API
   version: 0.1.0
+  description: API for managing Tunisian family trees, origins, and migration data.
 servers:
   - url: http://localhost:4000
 components:
@@ -14,17 +15,70 @@ components:
     User:
       type: object
       properties:
-        id:
-          type: string
-        email:
-          type: string
-        role:
-          type: string
-        familyId:
-          type: string
+        id: { type: string }
+        email: { type: string }
+        role: { type: string }
+        familyId: { type: string }
+    Person:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        first_name: { type: string }
+        last_name_raw: { type: string }
+        surname_id: { type: string, format: uuid }
+        region_id: { type: string, format: uuid }
+        expertise_id: { type: string, format: uuid }
+        current_city: { type: string }
+        birth_date: { type: string, format: date }
+        death_date: { type: string, format: date }
+        notes: { type: string }
+    PersonCreate:
+      type: object
+      required:
+        - first_name
+      properties:
+        first_name: { type: string, example: "Mohamed" }
+        last_name_raw: { type: string, example: "Ben Ali" }
+        surname_id: { type: string, format: uuid, nullable: true, description: "Optional UUID of existing surname" }
+        region_id: { type: string, format: uuid, nullable: true, description: "Optional UUID of existing region" }
+        expertise_id: { type: string, format: uuid, nullable: true, description: "Optional UUID of existing expertise field" }
+        current_city: { type: string, example: "Tunis" }
+        birth_date: { type: string, format: date, nullable: true, example: "1990-01-15" }
+        death_date: { type: string, format: date, nullable: true, example: null }
+        notes: { type: string, example: "Additional notes about this person" }
+    PersonUpdate:
+      type: object
+      required:
+        - first_name
+      properties:
+        first_name: { type: string, example: "Updated Name" }
+        last_name_raw: { type: string, example: "New Surname" }
+        surname_id: { type: string, format: uuid, nullable: true }
+        region_id: { type: string, format: uuid, nullable: true }
+        expertise_id: { type: string, format: uuid, nullable: true }
+        current_city: { type: string, example: "Tunis" }
+        birth_date: { type: string, example: "" }
+        death_date: { type: string, example: "" }
+        notes: { type: string, example: "Updated via Swagger" }
+    Family:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        origin: { type: string }
+    Edge:
+      type: object
+      properties:
+        id: { type: string }
+        fromPersonId: { type: string }
+        toPersonId: { type: string }
+        type: { type: string, enum: [PARENT_OF, SPOUSE_OF, SIBLING_OF] }
+
 paths:
+  # --- AUTH ---
   /api/v1/auth/register:
     post:
+      tags: [Auth]
       summary: Register + create family
       requestBody:
         required: true
@@ -33,17 +87,19 @@ paths:
             schema:
               type: object
               properties:
-                familyName:
-                  type: string
-                email:
-                  type: string
-                password:
-                  type: string
+                familyName: { type: string }
+                firstName: { type: string }
+                lastName: { type: string }
+                email: { type: string }
+                password: { type: string }
+                currentCity: { type: string }
+                origin: { type: string }
       responses:
         '200':
           description: Created
   /api/v1/auth/login:
     post:
+      tags: [Auth]
       summary: Login
       requestBody:
         required: true
@@ -57,11 +113,188 @@ paths:
       responses:
         '200':
           description: OK
+
+  # --- FAMILIES ---
+  /api/v1/families/me:
+    get:
+      tags: [Families]
+      summary: Get my family details
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+    patch:
+      tags: [Families]
+      summary: Update my family (Admin only)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                origin: { type: string }
+      responses:
+        '200': { description: OK }
+    delete:
+      tags: [Families]
+      summary: Delete my family and all its data (Admin only)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Deleted }
+  /api/v1/families/stats:
+    get:
+      tags: [Families]
+      summary: Get family origin statistics
+      responses:
+        '200': { description: OK }
+
+  # --- PEOPLE ---
+  /api/v1/people:
+    get:
+      tags: [People]
+      summary: List people
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: familyId
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [People]
+      summary: Create person (Admin/Editor)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PersonCreate' }
+      responses:
+        '201': { description: Created }
+  /api/v1/people/{id}:
+    get:
+      tags: [People]
+      summary: Get person details
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+    patch:
+      tags: [People]
+      summary: Partially update person (Admin/Editor)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PersonUpdate' }
+      responses:
+        '200': { description: OK }
+    put:
+      tags: [People]
+      summary: Update person (Admin/Editor)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PersonUpdate' }
+      responses:
+        '200': { description: OK }
+    delete:
+      tags: [People]
+      summary: Delete person (Admin/Editor)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: Deleted }
+  /api/v1/people/families:
+    get:
+      tags: [People]
+      summary: List all families for filters
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/people/cities:
+    get:
+      tags: [People]
+      summary: List all cities for filters
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+
+  # --- TREE ---
   /api/v1/tree/graph:
     get:
-      summary: Get graph for family
-      security:
-        - bearerAuth: []
+      tags: [Tree]
+      summary: Get graph data
+      security: [{ bearerAuth: [] }]
       responses:
-        '200':
-          description: Graph
+        '200': { description: OK }
+  /api/v1/tree/edges:
+    get:
+      tags: [Tree]
+      summary: List relationship edges
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [Tree]
+      summary: Create relationship edge (Admin/Editor)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fromPersonId: { type: string }
+                toPersonId: { type: string }
+                type: { type: string }
+      responses:
+        '201': { description: Created }
+  /api/v1/tree/edges/{id}:
+    delete:
+      tags: [Tree]
+      summary: Delete relationship edge (Admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: Deleted }
+  /api/v1/tree/person/{id}:
+    get:
+      tags: [Tree]
+      summary: Get subgraph for a specific person
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
